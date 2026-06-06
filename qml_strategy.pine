@@ -1,0 +1,441 @@
+//@version=6
+// =============================================================================
+// Quasimodo (QML) + Maximum Pain Level (MPL) Institutional Strategy
+// -----------------------------------------------------------------------------
+// Implements the QML institutional framework:
+//   1. Market structure detection (BOS / trend bias)
+//   2. Sign of Weakness (SoW) filter (long-wick exhaustion cluster)
+//   3. Final liquidity sweep that traps continuation traders
+//   4. QML level = swing extreme immediately BEFORE the final sweep
+//   5. Change of Character (CHoCH) confirmation in the opposite direction
+//   6. Confluences:
+//        - Order Block (last opposite-color candle before CHoCH)
+//        - Fair Value Gap (3-bar inefficiency) overlapping the POI
+//        - Optional Maximum Pain Level (MPL) refinement
+//   7. Entry: QML limit OR 50% OB equilibrium (refined / MPL)
+//   8. SL: beyond sweep extreme + ATR buffer
+//   9. TP: external range liquidity (prior major swing)
+//  10. Active management: move to BE at configurable RR
+// =============================================================================
+strategy("QML / MPL Institutional Strategy",
+     shorttitle      = "QML",
+     overlay         = true,
+     pyramiding      = 0,
+     default_qty_type= strategy.percent_of_equity,
+     default_qty_value = 1,
+     calc_on_every_tick= false,
+     process_orders_on_close = true,
+     initial_capital = 10000,
+     commission_type = strategy.commission.percent,
+     commission_value= 0.02)
+
+// =============================================================================
+// INPUTS
+// =============================================================================
+grpStruct = "Market Structure"
+pivLeft   = input.int(5,  "Pivot left  bars",   minval = 1, group = grpStruct)
+pivRight  = input.int(5,  "Pivot right bars",   minval = 1, group = grpStruct)
+bosLook   = input.int(50, "BOS lookback (bars)",minval = 5, group = grpStruct)
+
+grpSoW    = "Sign of Weakness Filter"
+useSoW    = input.bool(true, "Require Sign of Weakness", group = grpSoW)
+sowBars   = input.int(5,    "Bars in SoW window",  minval = 3, group = grpSoW)
+sowWick   = input.float(0.55,"Min avg wick/range ratio",
+                                                  minval = 0.3, maxval = 0.95,
+                                                  step = 0.05, group = grpSoW)
+
+grpFVG    = "Fair Value Gap"
+useFVG    = input.bool(true, "Require FVG confluence",                group = grpFVG)
+fvgAtrMul = input.float(0.10,"Min FVG size (xATR)", minval = 0.0,
+                                                  step = 0.05, group = grpFVG)
+
+grpEntry  = "Entry & Risk"
+entryMode = input.string("QML", "Entry Mode",
+                         options = ["QML", "Equilibrium (50% OB / MPL)"],
+                         group   = grpEntry)
+slAtrMul  = input.float(0.25,  "SL buffer (xATR)",    minval = 0.0,
+                                                       step = 0.05,
+                                                       group = grpEntry)
+beRR      = input.float(1.0,   "Move SL to BE at RR", minval = 0.0,
+                                                       step = 0.25,
+                                                       group = grpEntry)
+zoneTTL   = input.int(80, "Zone validity (bars)",  minval = 10, group = grpEntry)
+
+grpHTF    = "Optional HTF Trend Filter"
+useHTF    = input.bool(false, "Filter with HTF EMA bias", group = grpHTF)
+htfTF     = input.timeframe("240", "HTF timeframe",       group = grpHTF)
+htfLen    = input.int(50, "HTF EMA length", minval = 5,    group = grpHTF)
+
+grpDraw   = "Visuals"
+showZone  = input.bool(true, "Draw POI / QML zones", group = grpDraw)
+showFVG   = input.bool(true, "Draw FVGs",            group = grpDraw)
+showLbl   = input.bool(true, "Draw structure labels", group = grpDraw)
+
+// =============================================================================
+// HELPERS
+// =============================================================================
+atr14 = ta.atr(14)
+
+// HTF bias (request.security with lookahead off)
+htfClose = request.security(syminfo.tickerid, htfTF, close,
+                            lookahead = barmerge.lookahead_off)
+htfEma   = ta.ema(htfClose, htfLen)
+htfBull  = htfClose > htfEma
+htfBear  = htfClose < htfEma
+
+// Wick / range ratio (avoids div-by-zero)
+barRange = high - low
+upperWick = high - math.max(open, close)
+lowerWick = math.min(open, close) - low
+wickRatio = barRange > 0 ? (upperWick + lowerWick) / barRange : 0.0
+
+// Rolling SoW: average wick ratio over last sowBars
+sowAvg = ta.sma(wickRatio, sowBars)
+sowOK  = not useSoW or sowAvg >= sowWick
+
+// =============================================================================
+// SWING / STRUCTURE TRACKING
+// =============================================================================
+// Confirmed pivots arrive `pivRight` bars late.
+ph = ta.pivothigh(high, pivLeft, pivRight)
+pl = ta.pivotlow (low,  pivLeft, pivRight)
+
+// Keep last few swings in arrays (price + bar_index)
+var float[] swHi  = array.new<float>()
+var int  [] swHiX = array.new<int>()
+var float[] swLo  = array.new<float>()
+var int  [] swLoX = array.new<int>()
+
+if not na(ph)
+    array.unshift(swHi,  ph)
+    array.unshift(swHiX, bar_index - pivRight)
+    if array.size(swHi) > 10
+        array.pop(swHi)
+        array.pop(swHiX)
+
+if not na(pl)
+    array.unshift(swLo,  pl)
+    array.unshift(swLoX, bar_index - pivRight)
+    if array.size(swLo) > 10
+        array.pop(swLo)
+        array.pop(swLoX)
+
+// Helpers to safely read array elements
+f_get(arr, idx) =>
+    array.size(arr) > idx ? array.get(arr, idx) : na
+
+// Most recent confirmed swings
+lastHi   = f_get(swHi,  0)
+lastHiX  = f_get(swHiX, 0)
+prevHi   = f_get(swHi,  1)
+prevHiX  = f_get(swHiX, 1)
+lastLo   = f_get(swLo,  0)
+lastLoX  = f_get(swLoX, 0)
+prevLo   = f_get(swLo,  1)
+prevLoX  = f_get(swLoX, 1)
+
+// -----------------------------------------------------------------------------
+// BOS / Trend bias
+// -----------------------------------------------------------------------------
+// Bullish BOS: close above the most recent confirmed swing high
+// Bearish BOS: close below the most recent confirmed swing low
+var int trendBias = 0  // +1 up, -1 down, 0 none
+
+bullBOS = not na(lastHi) and close > lastHi and close[1] <= lastHi
+bearBOS = not na(lastLo) and close < lastLo and close[1] >= lastLo
+
+if bullBOS
+    trendBias := 1
+if bearBOS
+    trendBias := -1
+
+// =============================================================================
+// FINAL LIQUIDITY SWEEP DETECTION
+// =============================================================================
+// Sweep up   : new high above prior swing high, but close back below it.
+// Sweep down : new low  below prior swing low,  but close back above it.
+sweepUp = not na(prevHi) and high > prevHi and close < prevHi
+sweepDn = not na(prevLo) and low  < prevLo and close > prevLo
+
+// Capture sweep context (price + bar_index) when fired
+var float sweepUpHi  = na
+var int   sweepUpX   = na
+var float qmlShortLv = na     // QML for short = swing high BEFORE sweep
+var int   qmlShortX  = na
+
+var float sweepDnLo  = na
+var int   sweepDnX   = na
+var float qmlLongLv  = na
+var int   qmlLongX   = na
+
+// SHORT side: only consider in an established uptrend with SoW
+if sweepUp and trendBias == 1 and sowOK
+    sweepUpHi  := high
+    sweepUpX   := bar_index
+    qmlShortLv := prevHi   // the swing high *immediately before* the sweep
+    qmlShortX  := prevHiX
+
+// LONG side
+if sweepDn and trendBias == -1 and sowOK
+    sweepDnLo  := low
+    sweepDnX   := bar_index
+    qmlLongLv  := prevLo
+    qmlLongX   := prevLoX
+
+// =============================================================================
+// CHoCH (Change of Character) CONFIRMATION
+// =============================================================================
+// SHORT: after sweepUp, price must break the most recent internal LOW formed
+//        between the QML high and the sweep high (the "neckline").
+// LONG : mirror.
+var float necklineShort = na   // internal low to break for short CHoCH
+var float necklineLong  = na
+
+if not na(qmlShortX)
+    // refresh neckline as the lowest low between QML high and current bar
+    necklineShort := ta.lowest(low, math.max(1, bar_index - qmlShortX))
+
+if not na(qmlLongX)
+    necklineLong  := ta.highest(high, math.max(1, bar_index - qmlLongX))
+
+chochShort = not na(necklineShort) and close < necklineShort and not na(qmlShortLv)
+chochLong  = not na(necklineLong)  and close > necklineLong  and not na(qmlLongLv)
+
+// =============================================================================
+// ORDER BLOCK (POI) — last opposite-color candle before CHoCH break
+// =============================================================================
+var float obShortHi = na
+var float obShortLo = na
+var int   obShortX  = na
+
+var float obLongHi  = na
+var float obLongLo  = na
+var int   obLongX   = na
+
+f_findOB_short() =>
+    // walk back from current bar to find last bullish (up) candle
+    foundHi = float(na)
+    foundLo = float(na)
+    foundX  = int(na)
+    for i = 1 to 30
+        if na(foundX) and close[i] > open[i]
+            foundHi := high[i]
+            foundLo := low[i]
+            foundX  := bar_index - i
+    [foundHi, foundLo, foundX]
+
+f_findOB_long() =>
+    foundHi = float(na)
+    foundLo = float(na)
+    foundX  = int(na)
+    for i = 1 to 30
+        if na(foundX) and close[i] < open[i]
+            foundHi := high[i]
+            foundLo := low[i]
+            foundX  := bar_index - i
+    [foundHi, foundLo, foundX]
+
+if chochShort
+    [hh, ll, xx] = f_findOB_short()
+    obShortHi := hh
+    obShortLo := ll
+    obShortX  := xx
+
+if chochLong
+    [hh, ll, xx] = f_findOB_long()
+    obLongHi := hh
+    obLongLo := ll
+    obLongX  := xx
+
+// =============================================================================
+// FVG (Fair Value Gap) — 3-bar inefficiency overlapping the POI
+// =============================================================================
+// Bearish FVG: high[1] < low[3]   (gap between bar3.low and bar1.high)
+// Bullish FVG: low[1]  > high[3]
+var float fvgBearTop = na
+var float fvgBearBot = na
+var int   fvgBearX   = na
+var float fvgBullTop = na
+var float fvgBullBot = na
+var int   fvgBullX   = na
+
+bearFVG = high[1] < low[3]
+bullFVG = low[1]  > high[3]
+minFVG  = atr14 * fvgAtrMul
+
+if bearFVG and (low[3] - high[1]) >= minFVG
+    fvgBearTop := low[3]
+    fvgBearBot := high[1]
+    fvgBearX   := bar_index - 1
+
+if bullFVG and (low[1] - high[3]) >= minFVG
+    fvgBullTop := low[1]
+    fvgBullBot := high[3]
+    fvgBullX   := bar_index - 1
+
+// Confluence check: most recent FVG overlaps the POI/QML zone
+f_overlap(a1, a2, b1, b2) =>
+    math.min(a1, a2) <= math.max(b1, b2) and math.max(a1, a2) >= math.min(b1, b2)
+
+fvgConfShort = not useFVG or
+     (not na(fvgBearTop) and not na(obShortHi) and
+      f_overlap(fvgBearTop, fvgBearBot, obShortHi, obShortLo))
+
+fvgConfLong  = not useFVG or
+     (not na(fvgBullTop) and not na(obLongHi) and
+      f_overlap(fvgBullTop, fvgBullBot, obLongHi, obLongLo))
+
+// =============================================================================
+// SETUP STATE — armed when CHoCH + (optional) FVG + (optional) HTF align
+// =============================================================================
+var bool   shortArmed  = false
+var float  shortEntry  = na
+var float  shortSL     = na
+var float  shortTP     = na
+var int    shortArmedX = na
+
+var bool   longArmed   = false
+var float  longEntry   = na
+var float  longSL      = na
+var float  longTP      = na
+var int    longArmedX  = na
+
+f_extLiqLow() =>
+    // external range liquidity below: oldest visible major swing low
+    array.size(swLo) > 0 ? array.get(swLo, math.min(array.size(swLo) - 1, 3)) : na
+
+f_extLiqHigh() =>
+    array.size(swHi) > 0 ? array.get(swHi, math.min(array.size(swHi) - 1, 3)) : na
+
+if chochShort and fvgConfShort and (not useHTF or htfBear)
+    // Entry
+    qmlPx     = qmlShortLv
+    eqPx      = (obShortHi + obShortLo) / 2
+    shortEntry := entryMode == "QML" ? qmlPx : eqPx
+    shortSL    := sweepUpHi + atr14 * slAtrMul
+    shortTP    := f_extLiqLow()
+    shortArmed := not na(shortEntry) and not na(shortSL) and not na(shortTP) and shortSL > shortEntry and shortTP < shortEntry
+    shortArmedX:= bar_index
+
+if chochLong and fvgConfLong and (not useHTF or htfBull)
+    qmlPx     = qmlLongLv
+    eqPx      = (obLongHi + obLongLo) / 2
+    longEntry := entryMode == "QML" ? qmlPx : eqPx
+    longSL    := sweepDnLo - atr14 * slAtrMul
+    longTP    := f_extLiqHigh()
+    longArmed := not na(longEntry) and not na(longSL) and not na(longTP) and longSL < longEntry and longTP > longEntry
+    longArmedX:= bar_index
+
+// Auto-disarm after zoneTTL bars
+if shortArmed and (bar_index - shortArmedX) > zoneTTL
+    shortArmed := false
+if longArmed and (bar_index - longArmedX) > zoneTTL
+    longArmed := false
+
+// =============================================================================
+// ORDER PLACEMENT
+// =============================================================================
+if shortArmed and strategy.position_size == 0
+    strategy.entry("QML Short", strategy.short, limit = shortEntry)
+    strategy.exit("X-Short", from_entry = "QML Short",
+                  stop = shortSL, limit = shortTP)
+
+if longArmed and strategy.position_size == 0
+    strategy.entry("QML Long", strategy.long, limit = longEntry)
+    strategy.exit("X-Long", from_entry = "QML Long",
+                  stop = longSL, limit = longTP)
+
+// Cancel pending limits if zone invalidated
+if not shortArmed
+    strategy.cancel("QML Short")
+if not longArmed
+    strategy.cancel("QML Long")
+
+// =============================================================================
+// BREAK-EVEN MANAGEMENT
+// =============================================================================
+// When unrealized PnL reaches beRR * initial risk, move stop to entry.
+if strategy.position_size < 0 and beRR > 0
+    entryP = strategy.position_avg_price
+    risk   = shortSL - entryP
+    if risk > 0 and (entryP - close) >= beRR * risk
+        strategy.exit("BE-Short", from_entry = "QML Short",
+                      stop = entryP, limit = shortTP)
+
+if strategy.position_size > 0 and beRR > 0
+    entryP = strategy.position_avg_price
+    risk   = entryP - longSL
+    if risk > 0 and (close - entryP) >= beRR * risk
+        strategy.exit("BE-Long", from_entry = "QML Long",
+                      stop = entryP, limit = longTP)
+
+// =============================================================================
+// VISUALS
+// =============================================================================
+plot(trendBias ==  1 ? lastHi : na, "Last Swing High", color = color.new(color.lime,  60), style = plot.style_circles)
+plot(trendBias == -1 ? lastLo : na, "Last Swing Low",  color = color.new(color.red,   60), style = plot.style_circles)
+
+// BOS / CHoCH labels
+if showLbl and bullBOS
+    label.new(bar_index, high, "BOS",   style = label.style_label_down,
+              color = color.new(color.green, 0), textcolor = color.white, size = size.tiny)
+if showLbl and bearBOS
+    label.new(bar_index, low,  "BOS",   style = label.style_label_up,
+              color = color.new(color.red,   0), textcolor = color.white, size = size.tiny)
+if showLbl and sweepUp
+    label.new(bar_index, high, "SWEEP", style = label.style_label_down,
+              color = color.new(color.orange, 0), textcolor = color.black, size = size.tiny)
+if showLbl and sweepDn
+    label.new(bar_index, low,  "SWEEP", style = label.style_label_up,
+              color = color.new(color.orange, 0), textcolor = color.black, size = size.tiny)
+if showLbl and chochShort
+    label.new(bar_index, high, "CHoCH", style = label.style_label_down,
+              color = color.new(color.fuchsia, 0), textcolor = color.white, size = size.tiny)
+if showLbl and chochLong
+    label.new(bar_index, low,  "CHoCH", style = label.style_label_up,
+              color = color.new(color.fuchsia, 0), textcolor = color.white, size = size.tiny)
+
+// POI / QML zone boxes
+var box obShortBox = na
+var box obLongBox  = na
+if showZone and chochShort and not na(obShortHi)
+    box.delete(obShortBox)
+    obShortBox := box.new(left = obShortX, top = obShortHi,
+                          right = bar_index + 20, bottom = obShortLo,
+                          bgcolor = color.new(color.red, 85),
+                          border_color = color.new(color.red, 40))
+
+if showZone and chochLong and not na(obLongHi)
+    box.delete(obLongBox)
+    obLongBox := box.new(left = obLongX, top = obLongHi,
+                         right = bar_index + 20, bottom = obLongLo,
+                         bgcolor = color.new(color.green, 85),
+                         border_color = color.new(color.green, 40))
+
+// FVG boxes
+if showFVG and not na(fvgBearTop)
+    box.new(left = fvgBearX, top = fvgBearTop,
+            right = bar_index + 5, bottom = fvgBearBot,
+            bgcolor = color.new(color.maroon, 80),
+            border_color = color.new(color.maroon, 50))
+if showFVG and not na(fvgBullTop)
+    box.new(left = fvgBullX, top = fvgBullTop,
+            right = bar_index + 5, bottom = fvgBullBot,
+            bgcolor = color.new(color.teal, 80),
+            border_color = color.new(color.teal, 50))
+
+// Entry / SL / TP rays for the active armed setup
+plot(shortArmed ? shortEntry : na, "Short Entry", color = color.aqua,    style = plot.style_linebr, linewidth = 1)
+plot(shortArmed ? shortSL    : na, "Short SL",    color = color.red,     style = plot.style_linebr, linewidth = 1)
+plot(shortArmed ? shortTP    : na, "Short TP",    color = color.lime,    style = plot.style_linebr, linewidth = 1)
+plot(longArmed  ? longEntry  : na, "Long Entry",  color = color.aqua,    style = plot.style_linebr, linewidth = 1)
+plot(longArmed  ? longSL     : na, "Long SL",     color = color.red,     style = plot.style_linebr, linewidth = 1)
+plot(longArmed  ? longTP     : na, "Long TP",     color = color.lime,    style = plot.style_linebr, linewidth = 1)
+
+// =============================================================================
+// ALERTS
+// =============================================================================
+alertcondition(chochShort and fvgConfShort, "QML Short Setup",
+               "QML short setup armed: CHoCH confirmed with FVG/OB confluence")
+alertcondition(chochLong  and fvgConfLong,  "QML Long  Setup",
+               "QML long  setup armed: CHoCH confirmed with FVG/OB confluence")
