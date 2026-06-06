@@ -1,0 +1,63 @@
+Loaded 10 survivors:
+  symbol  oos_trades   oos_net   oos_pf  oos_avgR
+ BTC-USD           8  7.218321 2.515022  0.895257
+ ETH-USD           5 16.631498 5.835650  3.273296
+ SOL-USD           6  4.147952 2.984273  0.702124
+EURUSD=X           5  6.355444 2.049960  1.319932
+GBPUSD=X           9  6.854603 2.731197  0.768582
+USDJPY=X           6 21.684234 4.860686  3.539422
+   ^GSPC           6  3.361750 3.869677  0.558058
+    GC=F           9  9.302943 2.372855  1.035785
+    AAPL           9 10.173377 3.127623  1.101447
+    TSLA           2  6.675519      inf  3.324452
+
+  BTC-USD    mtf=True regime=True majorTP=False partial=False htf=False tp=rr
+  ETH-USD    mtf=True regime=True majorTP=False partial=False htf=False tp=ext_liq
+  SOL-USD    mtf=False regime=False majorTP=False partial=True htf=False tp=ext_liq
+  EURUSD=X   mtf=False regime=True majorTP=False partial=False htf=True tp=ext_liq
+  GBPUSD=X   mtf=False regime=False majorTP=True partial=True htf=True tp=ext_liq
+  USDJPY=X   mtf=True regime=False majorTP=True partial=False htf=False tp=ext_liq
+  ^GSPC      mtf=False regime=True majorTP=False partial=True htf=False tp=rr
+  GC=F       mtf=False regime=False majorTP=True partial=False htf=False tp=ext_liq
+  AAPL       mtf=False regime=True majorTP=False partial=False htf=False tp=rr
+  TSLA       mtf=False regime=False majorTP=False partial=True htf=False tp=ext_liq
+
+Running per-symbol engines on full 1h cache...
+  BTC-USD     28 trades
+  ETH-USD     14 trades
+  SOL-USD     28 trades
+  EURUSD=X    15 trades
+  GBPUSD=X    23 trades
+  USDJPY=X    22 trades
+  ^GSPC       13 trades
+  GC=F        43 trades
+  AAPL        20 trades
+  TSLA        10 trades
+
+--- Scenario A: full window, per-symbol independent (reference) ---
+  BTC-USD    pnl=$ +2191.15
+  ETH-USD    pnl=$ +4825.24
+  SOL-USD    pnl=$ +1426.58
+  EURUSD=X   pnl=$ +3654.01
+  GBPUSD=X   pnl=$  -475.11
+  USDJPY=X   pnl=$ +3167.83
+  ^GSPC      pnl=$   +73.24
+  GC=F       pnl=$ +3049.15
+  AAPL       pnl=$ +1849.59
+  TSLA       pnl=$  +853.30
+  TOTAL pnl (independent books) = $+20614.97
+
+--- Scenario B: shared-equity portfolio, max_concurrent=4 ---
+  fills accepted : 216
+  fills rejected : 0 (max_concurrent hit)
+
+  Final equity: $96,581.77  (+865.82%)
+  Trades: 216  WR: 47.2%  PF: 3.15
+  AvgR: +1.12  Best/Worst R: +16.62 / -2.31
+  CAGR: 202.39%  Vol: 32.15%
+  Sharpe: +2.53  Sortino: +10.32  Calmar: +16.67
+  PSR: 100.00%  DSR (1 trial): 100.00%
+  Max DD: 12.14%  Avg DD: 2.95%  Pain: 2.17%
+  Skew: +5.89  Kurt: +45.52  Best/Worst day: +22.98% / -3.28%
+
+  Wrote: backtest/portfolio_artifacts/{equity_curve.csv,metrics.json,fills.csv}

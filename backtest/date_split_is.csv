@@ -1,0 +1,7 @@
+symbol,tag,is_trades,is_wr,is_pf,is_net,is_sharpe,is_calmar,is_max_dd
+SOL-USD,use_mtf_qml=False_use_regime=False_use_major_swings_for_tp=False_use_partial=False_use_htf=False_tp_mode=ext_liq,4,50.0,1.7431517725160928,1.5376853184951143,0.23132668490442151,0.40528368819135624,1.0125399740912928
+EURUSD=X,use_mtf_qml=False_use_regime=True_use_major_swings_for_tp=True_use_partial=False_use_htf=False_tp_mode=ext_liq,4,50.0,2.953327941778507,4.32399752476611,0.39376594205441007,0.9848349346720027,1.0802829408268553
+GBPUSD=X,use_mtf_qml=False_use_regime=True_use_major_swings_for_tp=False_use_partial=False_use_htf=False_tp_mode=ext_liq,5,20.0,1.6736401908431253,3.1031881877859266,0.20427719826245597,0.23403805440206504,3.276942070035448
+USDJPY=X,use_mtf_qml=False_use_regime=False_use_major_swings_for_tp=False_use_partial=True_use_htf=False_tp_mode=rr,3,100.0,inf,2.667209152887917,0.780150153010055,5.255033897495659,0.12563854453238316
+GC=F,use_mtf_qml=False_use_regime=False_use_major_swings_for_tp=True_use_partial=True_use_htf=True_tp_mode=ext_liq,3,100.0,inf,7.143373631575249,0.7147848444682,39.60048706368415,0.0440581310945447
+TSLA,use_mtf_qml=False_use_regime=False_use_major_swings_for_tp=False_use_partial=True_use_htf=False_tp_mode=ext_liq,3,100.0,inf,3.5536541776960258,0.7938765223202234,172.8828457087355,0.0050857080159975995

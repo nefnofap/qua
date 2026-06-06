@@ -1,0 +1,48 @@
+====================================================================================================
+DATE-SPLIT BACKTEST
+  In-sample : 2020-01-01 -> 2024-01-01
+  Forward   : 2024-01-01 -> 2026-01-01
+  Universe  : 10 survivors  (benchmark: SPY)
+====================================================================================================
+  BTC-USD    IS: no viable config
+  ETH-USD    IS: no viable config
+  SOL-USD    IS: PF=1.74 Calmar=0.41 | FWD trades=  2 WR=  0.0% PF= 0.00 Net= -2.01% Sharpe=-0.83 Calmar=-0.50 MaxDD= 2.01%
+  EURUSD=X   IS: PF=2.95 Calmar=0.98 | FWD trades=  2 WR= 50.0% PF= 2.44 Net= +1.77% Sharpe=+0.39 Calmar=+0.74 MaxDD= 1.20%
+  GBPUSD=X   IS: PF=1.67 Calmar=0.23 | FWD trades=  3 WR= 33.3% PF= 2.82 Net= +4.10% Sharpe=+0.44 Calmar=+0.90 MaxDD= 2.25%
+  USDJPY=X   IS: PF=inf Calmar=5.26 | FWD trades=  0 WR=  0.0% PF= 0.00 Net= +0.00% Sharpe=+0.00 Calmar=+0.00 MaxDD= 0.00%
+  ^GSPC      IS: no viable config
+  GC=F       IS: PF=inf Calmar=39.60 | FWD trades=  0 WR=  0.0% PF= 0.00 Net= +0.00% Sharpe=+0.00 Calmar=+0.00 MaxDD= 0.00%
+  AAPL       IS: no viable config
+  TSLA       IS: PF=inf Calmar=172.88 | FWD trades=  0 WR=  0.0% PF= 0.00 Net= +0.00% Sharpe=+0.00 Calmar=+0.00 MaxDD= 0.00%
+
+====================================================================================================
+FORWARD AGGREGATE (independent books — equal-risk per-trade, no shared compounding):
+  symbols traded     : 3 / 6
+  symbols profitable : 2 (66.7%)
+  total fwd trades   : 7
+  trade-weighted WR% : 28.6
+  trade-weighted AvgR: +0.57
+  mean / median Net% : +1.29  /  +1.77
+  mean / median Sharpe: -0.00  /  +0.39
+  mean / median Calmar: +0.38  /  +0.74
+  mean PSR           : 52.34%
+  mean DSR (n=64 trials): 0.65%
+
+====================================================================================================
+FORWARD PORTFOLIO (shared-equity, max_concurrent=4):
+  accepted: 7  rejected: 0
+
+  Final equity      : $10,380.41  (+3.80%)
+  Trades / WR / PF  : 7 / 28.6% / 1.69
+  AvgR / Best/Worst : +0.57 / +6.50 / -1.20
+  CAGR / Vol        : 1.89% / 4.45%
+  Sharpe / Sortino  : +0.31 / +0.99
+  Calmar / Pain     : +0.44 / 2.10%
+  PSR / DSR (n=64)  : 73.94% / 1.28%
+  Max DD / Avg DD   : 4.27% / 2.71%
+  Skew / Kurt       : +18.35 / +414.82
+  Best/Worst day    : +6.50% / -1.21%
+  Beta / Alpha      : -0.01 / +2.79%
+  Information Ratio : -0.97
+
+  Wrote: backtest/date_split_artifacts/{forward_equity.csv,forward_metrics.json,forward_fills.csv}

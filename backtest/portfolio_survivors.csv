@@ -1,0 +1,11 @@
+symbol,tag,oos_trades,oos_net,oos_pf,oos_avgR,oos_sharpe,oos_calmar
+BTC-USD,use_mtf_qml=True_use_regime=True_use_major_swings_for_tp=False_use_partial=False_use_htf=False_tp_mode=rr,8,7.2183209585170145,2.5150220731390305,0.8952573424061271,1.6333688833177271,6.602423436925195
+ETH-USD,use_mtf_qml=True_use_regime=True_use_major_swings_for_tp=False_use_partial=False_use_htf=False_tp_mode=ext_liq,5,16.631498184545546,5.8356497278931165,3.2732959125834413,1.6089443039101343,17.476292978801098
+SOL-USD,use_mtf_qml=False_use_regime=False_use_major_swings_for_tp=False_use_partial=True_use_htf=False_tp_mode=ext_liq,6,4.147951530180089,2.9842733737975613,0.702123849686941,1.1667670325065316,6.037722646764202
+EURUSD=X,use_mtf_qml=False_use_regime=True_use_major_swings_for_tp=False_use_partial=False_use_htf=True_tp_mode=ext_liq,5,6.355444258306452,2.0499595364749466,1.3199315318746865,0.99519358097722,2.3252688902882053
+GBPUSD=X,use_mtf_qml=False_use_regime=False_use_major_swings_for_tp=True_use_partial=True_use_htf=True_tp_mode=ext_liq,9,6.854602709179926,2.731196818173182,0.7685818724738767,1.2775283410465288,3.2582125966828586
+USDJPY=X,use_mtf_qml=True_use_regime=False_use_major_swings_for_tp=True_use_partial=False_use_htf=False_tp_mode=ext_liq,6,21.68423359116976,4.860685558842017,3.539422365027665,1.6207197549476002,10.792997264066134
+^GSPC,use_mtf_qml=False_use_regime=True_use_major_swings_for_tp=False_use_partial=True_use_htf=False_tp_mode=rr,6,3.361749596382142,3.869677488441076,0.5580584691174783,3.600603855265144,3.864533556555733
+GC=F,use_mtf_qml=False_use_regime=False_use_major_swings_for_tp=True_use_partial=False_use_htf=False_tp_mode=ext_liq,9,9.302942803561564,2.3728551461360987,1.0357847588799218,1.5967836199751493,4.350000071458113
+AAPL,use_mtf_qml=False_use_regime=True_use_major_swings_for_tp=False_use_partial=False_use_htf=False_tp_mode=rr,9,10.173376757722416,3.127623104231435,1.101446508097301,3.8867114985502784,6.73855271963842
+TSLA,use_mtf_qml=False_use_regime=False_use_major_swings_for_tp=False_use_partial=True_use_htf=False_tp_mode=ext_liq,2,6.675518862730642,inf,3.324451617468469,3.030260348112114,0.0
