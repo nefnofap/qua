@@ -26,6 +26,23 @@ class Config:
     htf_resample: str = "1D"
     htf_ema_len: int = 50
 
+    # ---- v3: MTF stacked confluence (HTF QML state) ----
+    use_mtf_qml: bool = False        # require HTF QML bias to agree with LTF
+    mtf_resample: str = "4h"
+    mtf_piv_left: int = 5
+    mtf_piv_right: int = 5
+
+    # ---- v3: volatility regime gate ----
+    use_regime: bool = False
+    regime_window: int = 20          # bars in realised-vol window
+    regime_pct_lookback: int = 500   # bars to compute percentile rank
+    regime_lo: float = 0.20          # accept setups in [lo, hi] band
+    regime_hi: float = 0.85
+    regime_proxy_symbol: str = ""    # optional ticker (e.g. "^VIX")
+
+    # ---- v3: external range liquidity (swing-of-swings) ----
+    use_major_swings_for_tp: bool = False  # if true, ext_liq uses confirmed pivots
+
     # ---- entry ----
     entry_mode: str = "QML"          # "QML" | "EQ"
 

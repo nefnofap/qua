@@ -1,0 +1,55 @@
+v3 walk-forward — grid 64 configs per symbol
+  BTC-USD    IS PF=  1.40 VAL PF=  4.94 | OOS trades=  8 WR= 50.0% PF=  2.52 Net=  +7.22% AvgR=+0.90 Sharpe=+1.63
+  ETH-USD    IS PF=  1.72 VAL PF= 24.31 | OOS trades=  5 WR= 40.0% PF=  5.84 Net= +16.63% AvgR=+3.27 Sharpe=+1.61
+  SOL-USD    IS PF=  0.97 VAL PF=  5.53 | OOS trades=  6 WR= 66.7% PF=  2.98 Net=  +4.15% AvgR=+0.70 Sharpe=+1.17
+  BNB-USD    IS PF=  3.29 VAL PF=  2.71 | OOS trades=  8 WR= 37.5% PF=  0.80 Net=  -1.18% AvgR=-0.13 Sharpe=-0.29
+  EURUSD=X   IS PF=  2.26 VAL PF= 14.06 | OOS trades=  5 WR= 40.0% PF=  2.05 Net=  +6.36% AvgR=+1.32 Sharpe=+1.00
+  GBPUSD=X   IS PF=  0.37 VAL PF=  0.91 | OOS trades=  9 WR= 44.4% PF=  2.73 Net=  +6.85% AvgR=+0.77 Sharpe=+1.28
+  USDJPY=X   IS PF=  1.53 VAL PF=  4.01 | OOS trades=  6 WR= 50.0% PF=  4.86 Net= +21.68% AvgR=+3.54 Sharpe=+1.62
+  AUDUSD=X   IS PF=  1.22 VAL PF=  0.86 | OOS trades= 12 WR= 16.7% PF=  1.17 Net=  +2.75% AvgR=+0.31 Sharpe=+0.36
+  ^GSPC      IS PF=  0.45 VAL PF=  2.14 | OOS trades=  6 WR= 83.3% PF=  3.87 Net=  +3.36% AvgR=+0.56 Sharpe=+3.60
+  ^NDX       no viable config
+  ^FTSE      IS PF=  3.49 VAL PF=   inf | OOS trades=  4 WR= 25.0% PF=  0.33 Net=  -2.44% AvgR=-0.61 Sharpe=-2.43
+  SPY        no viable config
+  GC=F       IS PF=  0.78 VAL PF=  2.96 | OOS trades=  9 WR= 44.4% PF=  2.37 Net=  +9.30% AvgR=+1.04 Sharpe=+1.60
+  SI=F       IS PF= 11.72 VAL PF=  5.63 | OOS trades=  3 WR= 33.3% PF=  0.17 Net=  -1.77% AvgR=-0.59 Sharpe=-1.82
+  CL=F       IS PF=  3.73 VAL PF=   inf | OOS trades=  1 WR=100.0% PF=   inf Net=  +0.34% AvgR=+0.34 Sharpe=+1.62
+  NG=F       IS PF=  1.47 VAL PF=   inf | OOS trades=  3 WR= 33.3% PF=  0.21 Net=  -1.78% AvgR=-0.59 Sharpe=-1.74
+  AAPL       IS PF=  1.22 VAL PF=  4.11 | OOS trades=  9 WR= 55.6% PF=  3.13 Net= +10.17% AvgR=+1.10 Sharpe=+3.89
+  MSFT       no viable config
+  NVDA       no viable config
+  TSLA       IS PF=  0.86 VAL PF=   inf | OOS trades=  2 WR=100.0% PF=   inf Net=  +6.68% AvgR=+3.32 Sharpe=+3.03
+
+OOS aggregate over 16 instruments:
+  symbols with OOS trades : 16
+  symbols profitable OOS  : 12 (75.0%)
+  total OOS trades        : 96
+  trade-weighted OOS WR%  : 45.8
+  trade-weighted OOS AvgR : +0.92
+  mean / median OOS PF    : 2.36 / 2.44
+  mean OOS Net%           : +5.52
+  median OOS Net%         : +5.25
+  mean OOS Sharpe         : +1.01
+  mean OOS Calmar         : +3.62
+
+v2 vs v3 OOS comparison (per symbol):
+  AAPL       net v2= +4.24% v3=+10.17% delta= +5.94% | avgR v2=+0.61 v3=+1.10 delta=+0.49
+  AUDUSD=X   net v2= -2.91% v3= +2.75% delta= +5.66% | avgR v2=-1.46 v3=+0.31 delta=+1.78
+  BNB-USD    net v2=+16.35% v3= -1.18% delta=-17.53% | avgR v2=+0.97 v3=-0.13 delta=-1.10
+  BTC-USD    net v2= -2.04% v3= +7.22% delta= +9.26% | avgR v2=-1.02 v3=+0.90 delta=+1.92
+  CL=F       net v2= +2.03% v3= +0.34% delta= -1.69% | avgR v2=+1.01 v3=+0.34 delta=-0.67
+  ETH-USD    net v2= +0.23% v3=+16.63% delta=+16.40% | avgR v2=+0.05 v3=+3.27 delta=+3.22
+  EURUSD=X   net v2= +4.63% v3= +6.36% delta= +1.73% | avgR v2=+0.76 v3=+1.32 delta=+0.56
+  GBPUSD=X   net v2= +4.72% v3= +6.85% delta= +2.13% | avgR v2=+0.55 v3=+0.77 delta=+0.22
+  GC=F       net v2= +0.84% v3= +9.30% delta= +8.47% | avgR v2=+0.11 v3=+1.04 delta=+0.92
+  MSFT       net v2= -2.09% v3=  +nan% delta=  +nan% | avgR v2=-1.05 v3=+nan delta=+nan
+  NG=F       net v2= -1.78% v3= -1.78% delta= +0.00% | avgR v2=-0.59 v3=-0.59 delta=+0.00
+  NVDA       net v2= -4.13% v3=  +nan% delta=  +nan% | avgR v2=-0.60 v3=+nan delta=+nan
+  SI=F       net v2= -2.29% v3= -1.77% delta= +0.51% | avgR v2=-0.46 v3=-0.59 delta=-0.13
+  SOL-USD    net v2= +4.15% v3= +4.15% delta= -0.00% | avgR v2=+0.70 v3=+0.70 delta=-0.00
+  SPY        net v2= -6.36% v3=  +nan% delta=  +nan% | avgR v2=-0.65 v3=+nan delta=+nan
+  TSLA       net v2= +6.68% v3= +6.68% delta= +0.00% | avgR v2=+3.32 v3=+3.32 delta=+0.00
+  USDJPY=X   net v2= +0.34% v3=+21.68% delta=+21.34% | avgR v2=+0.03 v3=+3.54 delta=+3.51
+  ^FTSE      net v2= -2.44% v3= -2.44% delta= +0.00% | avgR v2=-0.61 v3=-0.61 delta=+0.00
+  ^GSPC      net v2= -4.37% v3= +3.36% delta= +7.74% | avgR v2=-0.55 v3=+0.56 delta=+1.11
+  ^NDX       net v2= +6.47% v3=  +nan% delta=  +nan% | avgR v2=+0.72 v3=+nan delta=+nan

@@ -27,6 +27,9 @@ import pandas as pd
 
 from .config import Config
 from .indicators import atr, find_pivots, htf_bias
+from .mtf import htf_qml_bias
+from .regime import realised_vol_pct, proxy_vol_pct, in_band
+from .swings import major_swing_high, major_swing_low
 
 
 # =============================================================================
@@ -74,6 +77,11 @@ class Engine:
 
     def __init__(self, cfg: Config):
         self.cfg = cfg
+        # Snapshot of armed state at the end of the most recent run() — used
+        # by the live signal generator. None when no setup is armed.
+        self.last_armed_short: Optional["ArmedSetup"] = None
+        self.last_armed_long: Optional["ArmedSetup"] = None
+        self.last_bar_time: Optional[pd.Timestamp] = None
 
     # ----- helpers -----------------------------------------------------------
     def _sow_series(self, df: pd.DataFrame) -> pd.Series:
@@ -129,14 +137,28 @@ class Engine:
                         return float(L[idx - 1]), float(H[idx - 3])
         return None
 
-    def _ext_liq_low(self, i: int, L: np.ndarray) -> Optional[float]:
+    def _ext_liq_low(
+        self,
+        i: int,
+        L: np.ndarray,
+        swing_lo: list[tuple[int, float]] | None = None,
+    ) -> Optional[float]:
         """Lowest low over the lookback window (external range liquidity)."""
+        if self.cfg.use_major_swings_for_tp and swing_lo is not None:
+            return major_swing_low(swing_lo, i, self.cfg.ext_liq_lookback, L)
         start = max(0, i - self.cfg.ext_liq_lookback)
         if start >= i:
             return None
         return float(np.min(L[start:i]))
 
-    def _ext_liq_high(self, i: int, H: np.ndarray) -> Optional[float]:
+    def _ext_liq_high(
+        self,
+        i: int,
+        H: np.ndarray,
+        swing_hi: list[tuple[int, float]] | None = None,
+    ) -> Optional[float]:
+        if self.cfg.use_major_swings_for_tp and swing_hi is not None:
+            return major_swing_high(swing_hi, i, self.cfg.ext_liq_lookback, H)
         start = max(0, i - self.cfg.ext_liq_lookback)
         if start >= i:
             return None
@@ -152,6 +174,30 @@ class Engine:
             df["HTF_BIAS"] = htf_bias(df["Close"], cfg.htf_resample, cfg.htf_ema_len)
         else:
             df["HTF_BIAS"] = 0
+
+        # v3: MTF stacked QML confluence
+        if cfg.use_mtf_qml:
+            df["MTF_QML"] = htf_qml_bias(
+                df, cfg.mtf_resample, cfg.mtf_piv_left, cfg.mtf_piv_right,
+            )
+        else:
+            df["MTF_QML"] = 0
+
+        # v3: volatility regime mask
+        if cfg.use_regime:
+            if cfg.regime_proxy_symbol:
+                # Caller must precompute proxy series and attach to df
+                if "REGIME_PCT" not in df.columns:
+                    df["REGIME_PCT"] = realised_vol_pct(
+                        df["Close"], cfg.regime_window, cfg.regime_pct_lookback,
+                    )
+            else:
+                df["REGIME_PCT"] = realised_vol_pct(
+                    df["Close"], cfg.regime_window, cfg.regime_pct_lookback,
+                )
+            df["REGIME_OK"] = in_band(df["REGIME_PCT"], cfg.regime_lo, cfg.regime_hi)
+        else:
+            df["REGIME_OK"] = True
         ph, pl = find_pivots(df["High"], df["Low"], cfg.piv_left, cfg.piv_right)
         df["PH"] = ph
         df["PL"] = pl
@@ -164,6 +210,8 @@ class Engine:
         A = df["ATR"].values
         SOW = df["SOW"].values
         BIAS = df["HTF_BIAS"].values
+        MTF = df["MTF_QML"].values
+        REG_OK = df["REGIME_OK"].values
         PHv = df["PH"].values
         PLv = df["PL"].values
 
@@ -246,7 +294,9 @@ class Engine:
 
             # Arm short setup
             if armed_short is None and open_trade is None and choch_short \
-                    and (not cfg.use_htf or BIAS[i] == -1):
+                    and (not cfg.use_htf or BIAS[i] == -1) \
+                    and (not cfg.use_mtf_qml or MTF[i] == -1) \
+                    and (not cfg.use_regime or REG_OK[i]):
                 ob = self._find_ob(i, -1, O, H, L, C)
                 fvg_ok = True
                 if cfg.use_fvg:
@@ -263,7 +313,7 @@ class Engine:
                         risk = sl - entry_px
                         tp = entry_px - cfg.tp_rr * risk if risk > 0 else None
                     else:
-                        tp = self._ext_liq_low(i, L)
+                        tp = self._ext_liq_low(i, L, swing_lo)
                     if entry_px is not None and tp is not None and sl > entry_px > tp:
                         risk = sl - entry_px
                         reward = entry_px - tp
@@ -277,7 +327,9 @@ class Engine:
 
             # Arm long setup
             if armed_long is None and open_trade is None and choch_long \
-                    and (not cfg.use_htf or BIAS[i] == 1):
+                    and (not cfg.use_htf or BIAS[i] == 1) \
+                    and (not cfg.use_mtf_qml or MTF[i] == 1) \
+                    and (not cfg.use_regime or REG_OK[i]):
                 ob = self._find_ob(i, 1, O, H, L, C)
                 fvg_ok = True
                 if cfg.use_fvg:
@@ -294,7 +346,7 @@ class Engine:
                         risk = entry_px - sl
                         tp = entry_px + cfg.tp_rr * risk if risk > 0 else None
                     else:
-                        tp = self._ext_liq_high(i, H)
+                        tp = self._ext_liq_high(i, H, swing_hi)
                     if entry_px is not None and tp is not None and sl < entry_px < tp:
                         risk = entry_px - sl
                         reward = tp - entry_px
@@ -436,5 +488,10 @@ class Engine:
                     armed_long = None
 
             equity_curve[i] = equity
+
+        # Snapshot final armed state for live signal consumers.
+        self.last_armed_short = armed_short
+        self.last_armed_long = armed_long
+        self.last_bar_time = df.index[-1] if len(df) else None
 
         return trades, pd.Series(equity_curve, index=df.index, name="equity")

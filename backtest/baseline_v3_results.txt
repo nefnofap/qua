@@ -1,0 +1,35 @@
+v3 BASELINE COMPARISON
+
+Config              Aggregate metrics
+--------------------------------------------------------------------------------------------------------------
+A_v2_default        trades= 511  WR= 56.0%  PF= 1.30  avgR=+0.13  profit_syms=13/20  mean_net= +3.39%  med_net= +5.17%  mean_calmar=+0.55
+B_v3_swings_only    trades= 319  WR= 61.1%  PF= 1.66  avgR=+0.27  profit_syms=15/20  mean_net= +4.43%  med_net= +4.66%  mean_calmar=+1.00
+C_v3_mtf            trades= 225  WR= 64.9%  PF= 2.05  avgR=+0.39  profit_syms=15/20  mean_net= +4.46%  med_net= +4.68%  mean_calmar=+1.23
+D_v3_regime         trades= 287  WR= 60.3%  PF= 1.49  avgR=+0.20  profit_syms=13/20  mean_net= +2.97%  med_net= +4.18%  mean_calmar=+0.70
+E_v3_all_on         trades= 204  WR= 62.7%  PF= 1.90  avgR=+0.33  profit_syms=14/20  mean_net= +3.42%  med_net= +4.21%  mean_calmar=+4.65
+
+Written backtest/baseline_v3.csv (100 symbol-rows)
+
+Per-symbol Calmar comparison (best config per symbol):
+config    A_v2_default  B_v3_swings_only  C_v3_mtf  D_v3_regime  E_v3_all_on
+symbol                                                                      
+AAPL              0.57             -0.05      0.01        -0.21        -0.25
+AUDUSD=X         -0.01             -0.27     -0.24        -0.20        -0.26
+BNB-USD           0.97              0.19      0.19         0.80         0.70
+BTC-USD           1.10              4.13      0.91         3.32         2.14
+CL=F              0.71              2.52      1.35         1.88         0.90
+ETH-USD           1.36              2.45      2.61         1.21         3.06
+EURUSD=X         -0.07              1.84      0.42         0.54         0.07
+GBPUSD=X         -0.22             -0.23     -0.12        -0.20        -0.19
+GC=F              0.17              1.18      4.56         1.15         4.53
+MSFT              0.89              0.23     -0.26         0.00        -0.26
+NG=F              0.71              2.25      4.46         1.87        76.16
+NVDA             -0.35             -0.35     -0.25        -0.29        -0.20
+SI=F              0.97              1.56      2.02         0.81         1.18
+SOL-USD           2.68              1.89      2.86         1.16         1.31
+SPY              -0.22             -0.32     -0.18        -0.33        -0.25
+TSLA              1.33              0.58      0.77         0.50         1.13
+USDJPY=X         -0.37              0.35      2.14         0.33         1.17
+^FTSE             0.66              1.74      1.68         1.70         1.58
+^GSPC             0.07              0.25      1.59        -0.08         0.23
+^NDX             -0.01              0.05      0.08        -0.05         0.24
