@@ -1,0 +1,63 @@
+==========================================================================================
+CPCV + PBO ANALYSIS
+==========================================================================================
+  Grid size       : 16 configs
+  CPCV groups     : 6, k_test=2 -> 15 splits
+  Embargo         : 120 bars (5 days)
+  Symbols         : 10 survivors
+
+  Running BTC-USD (17244 bars)...
+    splits with rank: 15, PBO=0.00%, IS-OOS rank corr=+0.30, median OOS rank of IS-best=0
+  Running ETH-USD (17241 bars)...
+    splits with rank: 15, PBO=66.67%, IS-OOS rank corr=-0.11, median OOS rank of IS-best=10
+  Running SOL-USD (17243 bars)...
+    splits with rank: 15, PBO=86.67%, IS-OOS rank corr=-0.27, median OOS rank of IS-best=12
+  Running EURUSD=X (17001 bars)...
+    splits with rank: 15, PBO=6.67%, IS-OOS rank corr=+0.22, median OOS rank of IS-best=2
+  Running GBPUSD=X (17003 bars)...
+    splits with rank: 15, PBO=53.33%, IS-OOS rank corr=-0.10, median OOS rank of IS-best=10
+  Running USDJPY=X (16904 bars)...
+    splits with rank: 15, PBO=26.67%, IS-OOS rank corr=+0.32, median OOS rank of IS-best=4
+  Running ^GSPC (5003 bars)...
+    splits with rank: 14, PBO=14.29%, IS-OOS rank corr=+0.34, median OOS rank of IS-best=0
+  Running GC=F (13539 bars)...
+    splits with rank: 15, PBO=46.67%, IS-OOS rank corr=+0.00, median OOS rank of IS-best=6
+  Running AAPL (5003 bars)...
+    splits with rank: 15, PBO=13.33%, IS-OOS rank corr=+0.40, median OOS rank of IS-best=3
+  Running TSLA (5003 bars)...
+    splits with rank: 8, PBO=50.00%, IS-OOS rank corr=-0.18, median OOS rank of IS-best=3
+
+Wrote: backtest/cpcv_full.csv (2400 rows)
+Wrote: backtest/cpcv_pbo.csv  (10 symbols)
+
+==========================================================================================
+AGGREGATE PBO ACROSS UNIVERSE:
+==========================================================================================
+  symbols with PBO   : 10
+  mean PBO           : 36.43%
+  median PBO         : 36.67%
+  mean IS-OOS corr   : +0.091
+  symbols PBO < 0.50 : 6 (low overfit risk)
+  symbols PBO > 0.50 : 3 (high overfit risk)
+
+  Per-symbol PBO sorted (low PBO = robust, high PBO = overfit):
+    BTC-USD    PBO= 0.0%  corr=+0.30  [ROBUST]
+    EURUSD=X   PBO= 6.7%  corr=+0.22  [ROBUST]
+    AAPL       PBO=13.3%  corr=+0.40  [ROBUST]
+    ^GSPC      PBO=14.3%  corr=+0.34  [ROBUST]
+    USDJPY=X   PBO=26.7%  corr=+0.32  [ROBUST]
+    GC=F       PBO=46.7%  corr=+0.00  [ROBUST]
+    TSLA       PBO=50.0%  corr=-0.18  [BORDER]
+    GBPUSD=X   PBO=53.3%  corr=-0.10  [BORDER]
+    ETH-USD    PBO=66.7%  corr=-0.11  [OVERFIT]
+    SOL-USD    PBO=86.7%  corr=-0.27  [OVERFIT]
+
+==========================================================================================
+OVERALL IS vs OOS SHARPE (across all (symbol, split, config) tuples):
+==========================================================================================
+  N tuples            : 1929
+  IS Sharpe   mean / median : +0.439 / +0.607
+  OOS Sharpe  mean / median : +0.326 / +0.551
+  Pearson IS-OOS corr       : +0.187
+  Spearman rank corr        : +0.133
+  Decay (mean OOS - mean IS): -0.113 Sharpe
