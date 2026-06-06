@@ -1,0 +1,12 @@
+
+OOS aggregate over 20 instruments:
+  symbols with OOS trades : 20
+  symbols profitable OOS  : 11 (55.0%)
+  total OOS trades        : 127
+  trade-weighted OOS WR%  : 41.7
+  trade-weighted OOS AvgR : +0.17
+  mean / median OOS PF    : 1.18 / 0.73
+  mean OOS Net%           : +1.11
+  median OOS Net%         : +0.29
+  mean OOS Sharpe         : -0.40
+  mean OOS Calmar         : +1.21

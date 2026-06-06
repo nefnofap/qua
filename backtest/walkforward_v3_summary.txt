@@ -1,0 +1,10 @@
+  symbols with OOS trades : 16
+  symbols profitable OOS  : 12 (75.0%)
+  total OOS trades        : 96
+  trade-weighted OOS WR%  : 45.8
+  trade-weighted OOS AvgR : +0.92
+  mean / median OOS PF    : 2.36 / 2.44
+  mean OOS Net%           : +5.52
+  median OOS Net%         : +5.25
+  mean OOS Sharpe         : +1.01
+  mean OOS Calmar         : +3.62

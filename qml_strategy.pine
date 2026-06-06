@@ -168,38 +168,40 @@ var int   sweepDnX   = na
 var float qmlLongLv  = na
 var int   qmlLongX   = na
 
-// SHORT side: only consider in an established uptrend with SoW
-if sweepUp and trendBias == 1 and sowOK
-    sweepUpHi  := high
-    sweepUpX   := bar_index
-    qmlShortLv := prevHi   // the swing high *immediately before* the sweep
-    qmlShortX  := prevHiX
-
-// LONG side
-if sweepDn and trendBias == -1 and sowOK
-    sweepDnLo  := low
-    sweepDnX   := bar_index
-    qmlLongLv  := prevLo
-    qmlLongX   := prevLoX
-
 // =============================================================================
-// CHoCH (Change of Character) CONFIRMATION
+// CHoCH neckline = FROZEN at the sweep bar
+// -----------------------------------------------------------------------------
+// Bug fix: the previous version recalculated the neckline every bar to include
+// the current bar's low/high, making `close < neckline` (or `close > neckline`)
+// trivially false. The neckline must be the lowest-low (shorts) or highest-high
+// (longs) printed between the QML pivot bar and the sweep bar, captured ONCE
+// at the moment of the sweep.
 // =============================================================================
-// SHORT: after sweepUp, price must break the most recent internal LOW formed
-//        between the QML high and the sweep high (the "neckline").
-// LONG : mirror.
 var float necklineShort = na   // internal low to break for short CHoCH
 var float necklineLong  = na
 
-if not na(qmlShortX)
-    // refresh neckline as the lowest low between QML high and current bar
-    necklineShort := ta.lowest(low, math.max(1, bar_index - qmlShortX))
+// SHORT side: only consider in an established uptrend with SoW
+if sweepUp and trendBias == 1 and sowOK
+    sweepUpHi      := high
+    sweepUpX       := bar_index
+    qmlShortLv     := prevHi   // the swing high *immediately before* the sweep
+    qmlShortX      := prevHiX
+    // Freeze the neckline as the lowest low from the QML pivot bar to here.
+    lookbackS       = math.max(1, bar_index - prevHiX)
+    necklineShort  := ta.lowest(low, lookbackS)
 
-if not na(qmlLongX)
-    necklineLong  := ta.highest(high, math.max(1, bar_index - qmlLongX))
+// LONG side
+if sweepDn and trendBias == -1 and sowOK
+    sweepDnLo      := low
+    sweepDnX       := bar_index
+    qmlLongLv      := prevLo
+    qmlLongX       := prevLoX
+    lookbackL       = math.max(1, bar_index - prevLoX)
+    necklineLong   := ta.highest(high, lookbackL)
 
-chochShort = not na(necklineShort) and close < necklineShort and not na(qmlShortLv)
-chochLong  = not na(necklineLong)  and close > necklineLong  and not na(qmlLongLv)
+// CHoCH = close beyond the frozen neckline, after the sweep bar
+chochShort = not na(necklineShort) and not na(qmlShortLv) and not na(sweepUpX) and bar_index > sweepUpX and close < necklineShort
+chochLong  = not na(necklineLong)  and not na(qmlLongLv)  and not na(sweepDnX) and bar_index > sweepDnX and close > necklineLong
 
 // =============================================================================
 // ORDER BLOCK (POI) — last opposite-color candle before CHoCH break
